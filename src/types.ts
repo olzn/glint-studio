@@ -39,6 +39,8 @@ export interface EffectBlock {
   params: ShaderParam[];
   glslBody: string;
   postMixGlsl?: string;
+  /** Special compositor operations that need scene resampling instead of inline colour maths. */
+  postProcessKind?: 'scene-blur';
 }
 
 export interface ActiveEffect {

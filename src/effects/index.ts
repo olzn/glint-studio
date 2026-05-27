@@ -23,11 +23,12 @@ import { filmGrainEffect } from './post/film-grain';
 import { crtScanlinesEffect } from './post/crt-scanlines';
 import { dotGridEffect } from './post/dot-grid';
 import { asciiEffect } from './post/ascii';
+import { asciiOverlayEffect } from './post/ascii-overlay';
 import { ditherEffect } from './post/dither';
+import { diffuseBlurEffect } from './post/diffuse-blur';
 
 // UV transforms
 import { pixelateEffect } from './uv/pixelate';
-import { diffuseBlurEffect } from './uv/diffuse-blur';
 import { kaleidoscopeEffect } from './uv/kaleidoscope';
 import { polarEffect } from './uv/polar';
 
@@ -37,7 +38,6 @@ const registry = new Map<string, EffectBlock>();
 const allEffects: EffectBlock[] = [
   // UV transforms
   pixelateEffect,
-  diffuseBlurEffect,
   kaleidoscopeEffect,
   polarEffect,
   // Generators
@@ -57,11 +57,13 @@ const allEffects: EffectBlock[] = [
   terrainFieldEffect,
   // Post
   brightnessEffect,
+  diffuseBlurEffect,
   vignetteEffect,
   filmGrainEffect,
   crtScanlinesEffect,
   dotGridEffect,
   asciiEffect,
+  asciiOverlayEffect,
   ditherEffect,
 ];
 
