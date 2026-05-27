@@ -2,7 +2,7 @@
 
 A browser-based WebGL shader composer with a modular effect system, real-time preview, and export to standalone TypeScript or HTML.
 
-**Live demo:** [https://olzn.github.io/glint-studio/](https://olzn.github.io/glint-studio/)
+**Live demo:** [https://glintstud.io/](https://glintstud.io/)
 
 ## Features
 
