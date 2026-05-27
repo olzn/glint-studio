@@ -60,7 +60,7 @@ export interface Preset {
   id: string;
   name: string;
   description: string;
-  effects: { blockId: string }[];
+  effects: { blockId: string; enabled?: boolean }[];
   paramOverrides: Record<string, UniformValue>;
   colors?: string[];
   colorStops?: number[];

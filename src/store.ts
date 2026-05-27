@@ -52,11 +52,11 @@ function buildInitialState(): AppState {
   const defaultEffects: ActiveEffect[] = [];
   const defaultParams: Record<string, UniformValue> = {};
 
-  for (const { blockId } of defaultPreset.effects) {
+  for (const { blockId, enabled = true } of defaultPreset.effects) {
     const block = getEffect(blockId);
     if (!block) continue;
     const instanceId = generateInstanceId();
-    defaultEffects.push({ instanceId, blockId, enabled: true });
+    defaultEffects.push({ instanceId, blockId, enabled });
     for (const param of block.params) {
       const scopedId = `${instanceId}_${param.id}`;
       const overrideKey = `${blockId}.${param.id}`;

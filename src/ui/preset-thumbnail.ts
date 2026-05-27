@@ -17,11 +17,11 @@ export function renderPresetThumbnail(preset: Preset): string | null {
   // Build effect chain
   const activeEffects = [];
   const paramValues: Record<string, UniformValue> = {};
-  for (const { blockId } of preset.effects) {
+  for (const { blockId, enabled = true } of preset.effects) {
     const block = getEffect(blockId);
     if (!block) continue;
     const instanceId = generateInstanceId();
-    activeEffects.push({ instanceId, blockId, enabled: true });
+    activeEffects.push({ instanceId, blockId, enabled });
     for (const param of block.params) {
       const scopedId = `${instanceId}_${param.id}`;
       const overrideKey = `${blockId}.${param.id}`;
