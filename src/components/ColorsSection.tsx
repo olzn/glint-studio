@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { motion, AnimatePresence, Reorder, useDragControls } from 'motion/react';
 import { useStore } from '../store';
-import { presets } from '../presets';
+import { getPreset, presets } from '../presets';
 import { equalStops } from '../composer';
 import { SidebarSection } from './SidebarSection';
 import { ColorPickerPopover } from './ColorPickerPopover';
@@ -29,8 +29,17 @@ function paletteGradient(palette: PresetPalette): string {
 }
 
 // Find palettes available for the current effect chain by matching block IDs
-function findPalettes(activeEffects: { blockId: string }[]): PresetPalette[] | undefined {
+function findPalettes(activeEffects: { blockId: string }[], activePresetId: string | null): PresetPalette[] | undefined {
   const blockIds = activeEffects.map((e) => e.blockId).join(',');
+
+  if (activePresetId) {
+    const activePreset = getPreset(activePresetId);
+    const presetBlockIds = activePreset?.effects.map((e) => e.blockId).join(',');
+    if (activePreset?.palettes && activePreset.palettes.length > 1 && blockIds === presetBlockIds) {
+      return activePreset.palettes;
+    }
+  }
+
   for (const preset of presets) {
     if (!preset.palettes || preset.palettes.length <= 1) continue;
     const presetBlockIds = preset.effects.map((e) => e.blockId).join(',');
@@ -43,11 +52,12 @@ export function ColorsSection() {
   const colors = useStore((s) => s.colors);
   const colorStops = useStore((s) => s.colorStops);
   const activeEffects = useStore((s) => s.activeEffects);
+  const activePresetId = useStore((s) => s.activePresetId);
   const setParamChange = useStore((s) => s.setParamChange);
   const setWithHistory = useStore((s) => s.setWithHistory);
 
   // Match current effect chain to a preset with palettes
-  const palettes = findPalettes(activeEffects);
+  const palettes = findPalettes(activeEffects, activePresetId);
 
   const [palettesOpen, setPalettesOpen] = useState(false);
 

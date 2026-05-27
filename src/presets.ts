@@ -49,6 +49,11 @@ export const glowPreset: Preset = {
     'glow-waves.waveFreq': 5.0,
     'glow-waves.waveSpeed': 0.25,
     'glow-waves.displacement': 0.30,
+    'glow-waves.rampMode': 0,
+    'glow-waves.rampStart': 0.0,
+    'glow-waves.rampEnd': 1.0,
+    'glow-waves.rampWarp': 0.45,
+    'glow-waves.rampMotion': 0.12,
     'glow-waves.brightness': 0.3,
     'glow-waves.breathEnabled': 0,
     'glow-waves.breathColor': '#1a0a00',
@@ -63,6 +68,40 @@ export const glowPreset: Preset = {
     { id: 'lemon', name: 'Lemon', colors: ['#07052C', '#3F2ACD', '#F5FF9A'], colorStops: [0.1, 0.63, 0.92] },
     { id: 'lime', name: 'Lime', colors: ['#07052C', '#3F2ACD', '#CBFB6C'], colorStops: [0.1, 0.63, 0.92] },
     { id: 'mint', name: 'Mint', colors: ['#07052C', '#3F2ACD', '#8CE8AB'], colorStops: [0.1, 0.63, 0.92] },
+    { id: 'horizon', name: 'Horizon', colors: ['#191919', '#5faaf2', '#9a68ff', '#f43f66', '#ff4b14'], colorStops: [0.0, 0.26, 0.52, 0.76, 1.0] },
+  ],
+};
+
+export const horizonPreset: Preset = {
+  id: 'horizon',
+  name: 'Horizon',
+  description: 'Soft horizontal bottom glow with wave-warped colour',
+  effects: [
+    { blockId: 'glow-waves' },
+    { blockId: 'vignette' },
+  ],
+  paramOverrides: {
+    'glow-waves.maskStart': 0.56,
+    'glow-waves.waveFreq': 4.0,
+    'glow-waves.waveSpeed': 0.12,
+    'glow-waves.displacement': 0.20,
+    'glow-waves.rampMode': 1,
+    'glow-waves.rampStart': 0.26,
+    'glow-waves.rampEnd': 1.0,
+    'glow-waves.rampWarp': 0.72,
+    'glow-waves.rampMotion': 0.24,
+    'glow-waves.brightness': 0.18,
+    'glow-waves.breathEnabled': 0,
+    'glow-waves.breathColor': '#1a0a00',
+    'vignette.strength': 0.0,
+    'vignette.radius': 0.7,
+  },
+  colors: ['#191919', '#5faaf2', '#9a68ff', '#f43f66', '#ff4b14'],
+  colorStops: [0.0, 0.26, 0.52, 0.76, 1.0],
+  palettes: [
+    { id: 'default', name: 'Horizon', colors: ['#191919', '#5faaf2', '#9a68ff', '#f43f66', '#ff4b14'], colorStops: [0.0, 0.26, 0.52, 0.76, 1.0] },
+    { id: 'ember', name: 'Ember', colors: ['#151515', '#4679c9', '#7d4ae8', '#e23656', '#ff6a20'], colorStops: [0.0, 0.25, 0.52, 0.75, 1.0] },
+    { id: 'neon', name: 'Neon', colors: ['#111111', '#37b7ff', '#7c5cff', '#ff3d9a', '#ff5b1a'], colorStops: [0.0, 0.25, 0.52, 0.76, 1.0] },
   ],
 };
 
@@ -358,7 +397,7 @@ export const godheadPreset: Preset = {
 };
 
 export const presets: Preset[] = [
-  blankPreset, swirlPreset, glowPreset,
+  blankPreset, swirlPreset, glowPreset, horizonPreset,
   interferencePreset, lotusPreset, signalPreset,
   latticePreset, poolPreset, miragePreset,
   warpPreset, starfieldPreset, topoPreset,

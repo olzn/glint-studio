@@ -57,6 +57,67 @@ export const glowWavesEffect: EffectBlock = {
       group: 'waves',
     },
     {
+      id: 'rampMode',
+      label: 'Ramp Flow',
+      type: 'select',
+      defaultValue: 0,
+      uniformName: '',
+      glslDefault: '0.0',
+      group: 'gradient',
+      options: [
+        { label: 'Height', value: 0 },
+        { label: 'Horizon', value: 1 },
+      ],
+    },
+    {
+      id: 'rampStart',
+      label: 'Ramp Start',
+      type: 'float',
+      defaultValue: 0.0,
+      min: 0,
+      max: 1,
+      step: 0.01,
+      uniformName: '',
+      glslDefault: '0.0',
+      group: 'gradient',
+    },
+    {
+      id: 'rampEnd',
+      label: 'Ramp End',
+      type: 'float',
+      defaultValue: 1.0,
+      min: 0,
+      max: 1,
+      step: 0.01,
+      uniformName: '',
+      glslDefault: '1.0',
+      group: 'gradient',
+    },
+    {
+      id: 'rampWarp',
+      label: 'Ramp Warp',
+      type: 'float',
+      defaultValue: 0.45,
+      min: 0,
+      max: 1,
+      step: 0.01,
+      uniformName: '',
+      glslDefault: '0.45',
+      group: 'gradient',
+    },
+    {
+      id: 'rampMotion',
+      label: 'Ramp Motion',
+      type: 'float',
+      defaultValue: 0.12,
+      min: 0,
+      max: 0.5,
+      step: 0.01,
+      uniformName: '',
+      glslDefault: '0.12',
+      group: 'gradient',
+    },
+    {
       id: 'brightness',
       label: 'Brightness Pulse',
       type: 'float',
@@ -110,7 +171,20 @@ export const glowWavesEffect: EffectBlock = {
   _gradY = clamp(_gradY, 0.0, 1.0);
 
   float _gradientPos = mix(_guv.y, _gradY, _mask);
-  mixFactor = _gradientPos;
+  float _heightRamp = mix($rampStart, $rampEnd, _gradientPos);
+
+  float _flowTime = t * $waveSpeed;
+  float _flowFreq1 = $waveFreq * 0.22 + 0.8;
+  float _flowFreq2 = $waveFreq * 0.41 + 1.6;
+  float _flow1 = sin(uv.x * 6.283185 * _flowFreq1 - _flowTime * 6.0 + st.y * 1.2);
+  float _flow2 = sin(uv.x * 6.283185 * _flowFreq2 + _flowTime * 3.5 + _wave * 1.2);
+  float _flow = (_flow1 * 0.65 + _flow2 * 0.35) * _mask;
+  float _sway = sin(_flowTime * 8.0) * $rampMotion * 0.35;
+
+  float _horizonPos = clamp(uv.x + _sway + _yDisplace * $rampWarp + _flow * $rampMotion, 0.0, 1.0);
+  float _horizonRamp = mix($rampStart, $rampEnd, _horizonPos);
+
+  mixFactor = mix(_heightRamp, _horizonRamp, step(0.5, $rampMode));
 }`,
   postMixGlsl: `{
   vec2 _guv2 = uv;
@@ -123,6 +197,15 @@ export const glowWavesEffect: EffectBlock = {
   float _w3b = sin(st.x * 8.0 - t * 0.30 - st.y * 1.2 + 2.8) * 0.4;
   float _w4b = sin(st.x * 1.8 + t * 0.12 + st.y * 0.5 + 4.1) * 0.5;
   float _waveb = (_w1b + _w2b + _w3b + _w4b) / 2.6;
+
+  if ($rampMode > 0.5) {
+    float _maskMotion = _waveb * $displacement * $rampMotion * 0.65;
+    float _horizonMask = smoothstep($maskStart, 1.0, clamp(_guv2.y + _maskMotion, 0.0, 1.0));
+    float _horizonIntensity = mix(_intensity2, _horizonMask * _horizonMask, clamp($rampMotion * 4.0, 0.0, 1.0));
+    vec3 _horizonBase = colorRamp(0.0);
+    vec3 _horizonColor = color / max($alpha, 0.001);
+    color = mix(_horizonBase, _horizonColor, _horizonIntensity) * $alpha;
+  }
 
   float _brightPulse = 0.5 + 0.5 * _waveb;
   float _brightnessBoost = 1.0 + _intensity2 * $brightness * _brightPulse;

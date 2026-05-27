@@ -1129,6 +1129,12 @@ input[type="range"]::-moz-range-thumb {
   transition: border-color 0.15s, opacity 0.2s;
 }
 
+.effect-item.expanded {
+  overflow: visible;
+  position: relative;
+  z-index: 1;
+}
+
 .effect-item.disabled {
   opacity: 0.4;
 }

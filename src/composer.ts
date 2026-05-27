@@ -75,8 +75,10 @@ export function compose(activeEffects: ActiveEffect[], colorCount: number = 0, c
 
   // Build snippet sections
   interface AlphaSnippet { snippet: string; alphaUniform: string; }
+  interface SceneBlurLayer { amountUniform: string; alphaUniform: string; }
   const uvTransformSnippets: AlphaSnippet[] = [];
   const postSnippets: AlphaSnippet[] = [];
+  const sceneBlurLayers: SceneBlurLayer[] = [];
 
   interface GeneratorLayer {
     snippet: string;
@@ -88,6 +90,14 @@ export function compose(activeEffects: ActiveEffect[], colorCount: number = 0, c
   for (const { effect, block } of enabledEffects) {
     const body = replaceParams(block.glslBody, effect.instanceId, block.params);
     const alphaUniform = `u_${effect.instanceId}_alpha`;
+
+    if (block.postProcessKind === 'scene-blur') {
+      sceneBlurLayers.push({
+        amountUniform: `u_${effect.instanceId}_amount`,
+        alphaUniform,
+      });
+      continue;
+    }
 
     switch (block.category) {
       case 'uv-transform':
@@ -141,8 +151,8 @@ export function compose(activeEffects: ActiveEffect[], colorCount: number = 0, c
   lines.push(generateColorRamp(colorCount));
 
   lines.push('');
-  lines.push('void main() {');
-  lines.push('  vec2 uv = gl_FragCoord.xy / u_resolution;');
+  lines.push('vec3 renderScene(vec2 sampleUv) {');
+  lines.push('  vec2 uv = sampleUv;');
   lines.push('  float aspect = u_resolution.x / u_resolution.y;');
   lines.push('  vec2 st = uv * vec2(aspect, 1.0);');
   lines.push('  float t = u_time;');
@@ -192,6 +202,74 @@ export function compose(activeEffects: ActiveEffect[], colorCount: number = 0, c
     lines.push('  color = colorRamp(mixFactor);');
   }
 
+  lines.push('');
+  lines.push('  return clamp(color, 0.0, 1.0);');
+  lines.push('}');
+
+  if (sceneBlurLayers.length > 0) {
+    lines.push('');
+    lines.push(`vec3 blurScene(vec2 uv, vec2 radius) {
+  vec2 r = max(radius, vec2(0.0));
+  if (max(r.x, r.y) <= 0.00001) {
+    return renderScene(uv);
+  }
+
+  vec3 blurred = renderScene(clamp(uv, vec2(0.0), vec2(1.0))) * 0.10;
+
+  vec2 innerAxis = r * 0.75;
+  blurred += renderScene(clamp(uv + vec2( innerAxis.x,  0.0), vec2(0.0), vec2(1.0))) * 0.06;
+  blurred += renderScene(clamp(uv + vec2(-innerAxis.x,  0.0), vec2(0.0), vec2(1.0))) * 0.06;
+  blurred += renderScene(clamp(uv + vec2( 0.0,  innerAxis.y), vec2(0.0), vec2(1.0))) * 0.06;
+  blurred += renderScene(clamp(uv + vec2( 0.0, -innerAxis.y), vec2(0.0), vec2(1.0))) * 0.06;
+
+  vec2 innerDiagonal = r * 0.95 * 0.70710678;
+  blurred += renderScene(clamp(uv + vec2( innerDiagonal.x,  innerDiagonal.y), vec2(0.0), vec2(1.0))) * 0.055;
+  blurred += renderScene(clamp(uv + vec2(-innerDiagonal.x,  innerDiagonal.y), vec2(0.0), vec2(1.0))) * 0.055;
+  blurred += renderScene(clamp(uv + vec2( innerDiagonal.x, -innerDiagonal.y), vec2(0.0), vec2(1.0))) * 0.055;
+  blurred += renderScene(clamp(uv + vec2(-innerDiagonal.x, -innerDiagonal.y), vec2(0.0), vec2(1.0))) * 0.055;
+
+  vec2 midAxis = r * 1.9;
+  blurred += renderScene(clamp(uv + vec2( midAxis.x,  0.0), vec2(0.0), vec2(1.0))) * 0.045;
+  blurred += renderScene(clamp(uv + vec2(-midAxis.x,  0.0), vec2(0.0), vec2(1.0))) * 0.045;
+  blurred += renderScene(clamp(uv + vec2( 0.0,  midAxis.y), vec2(0.0), vec2(1.0))) * 0.045;
+  blurred += renderScene(clamp(uv + vec2( 0.0, -midAxis.y), vec2(0.0), vec2(1.0))) * 0.045;
+
+  vec2 midDiagonal = r * 2.4 * 0.70710678;
+  blurred += renderScene(clamp(uv + vec2( midDiagonal.x,  midDiagonal.y), vec2(0.0), vec2(1.0))) * 0.035;
+  blurred += renderScene(clamp(uv + vec2(-midDiagonal.x,  midDiagonal.y), vec2(0.0), vec2(1.0))) * 0.035;
+  blurred += renderScene(clamp(uv + vec2( midDiagonal.x, -midDiagonal.y), vec2(0.0), vec2(1.0))) * 0.035;
+  blurred += renderScene(clamp(uv + vec2(-midDiagonal.x, -midDiagonal.y), vec2(0.0), vec2(1.0))) * 0.035;
+
+  vec2 farAxis = r * 3.3;
+  blurred += renderScene(clamp(uv + vec2( farAxis.x,  0.0), vec2(0.0), vec2(1.0))) * 0.03;
+  blurred += renderScene(clamp(uv + vec2(-farAxis.x,  0.0), vec2(0.0), vec2(1.0))) * 0.03;
+  blurred += renderScene(clamp(uv + vec2( 0.0,  farAxis.y), vec2(0.0), vec2(1.0))) * 0.03;
+  blurred += renderScene(clamp(uv + vec2( 0.0, -farAxis.y), vec2(0.0), vec2(1.0))) * 0.03;
+
+  return blurred;
+}`);
+  }
+
+  lines.push('');
+  lines.push('void main() {');
+  lines.push('  vec2 uv = gl_FragCoord.xy / u_resolution;');
+  lines.push('  float aspect = u_resolution.x / u_resolution.y;');
+  lines.push('  vec2 st = uv * vec2(aspect, 1.0);');
+  lines.push('  float t = u_time;');
+  lines.push('  float mixFactor = 0.5;');
+  lines.push('  vec3 color = renderScene(uv);');
+
+  if (sceneBlurLayers.length > 0) {
+    lines.push('');
+    for (let i = 0; i < sceneBlurLayers.length; i++) {
+      const { amountUniform, alphaUniform } = sceneBlurLayers[i];
+      lines.push(`  vec3 _preBlur${i} = color;`);
+      lines.push(`  float _blurRadius${i} = clamp(${amountUniform}, 0.0, 0.14);`);
+      lines.push(`  color = blurScene(uv, vec2(_blurRadius${i} / aspect, _blurRadius${i}));`);
+      lines.push(`  color = mix(_preBlur${i}, color, ${alphaUniform});`);
+    }
+  }
+
   if (postSnippets.length > 0) {
     lines.push('');
     for (let i = 0; i < postSnippets.length; i++) {
@@ -219,7 +297,7 @@ function replaceParams(
   instanceId: string,
   params: ShaderParam[]
 ): string {
-  let result = glsl;
+  let result = glsl.replace(/\$alpha\b/g, `u_${instanceId}_alpha`);
   for (const p of params) {
     const uniformName = `u_${instanceId}_${p.id}`;
     // Replace $paramId with the uniform name

@@ -340,7 +340,7 @@ function EffectItem({
       dragControls={dragControls}
       as="div"
       layout="position"
-      className={`effect-item${ae.enabled ? '' : ' disabled'}`}
+      className={`effect-item${ae.enabled ? '' : ' disabled'}${isExpanded ? ' expanded' : ''}`}
       initial={{ opacity: 0, x: -12 }}
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: -12, height: 0 }}
